@@ -131,7 +131,13 @@ export default function EnfermagemPage() {
                 <span className="text-xs text-slate-500">Clique para classificar</span>
               </div>
 
-              {!snapshot || snapshot.waitingTriage.length === 0 ? (
+              {!snapshot ? (
+                <div className="space-y-2.5 animate-pulse">
+                  {[0, 1].map((item) => (
+                    <div key={item} className="h-16 rounded-xl bg-slate-100" />
+                  ))}
+                </div>
+              ) : snapshot.waitingTriage.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-500">
                   Nenhum paciente aguardando triagem no momento.
                 </div>

@@ -63,8 +63,8 @@ export default function TotemPage() {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-        <div className="mb-8 text-center">
+      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 print:max-w-none print:p-0">
+        <div className="mb-8 text-center print:hidden">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm">
             <ClipboardList className="h-6 w-6" />
           </div>
@@ -77,16 +77,18 @@ export default function TotemPage() {
         </div>
 
         {createdTicket ? (
-          <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-            <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500" />
-            <h2 className="mt-4 text-xl font-bold text-slate-900">Senha Emitida com Sucesso!</h2>
+          <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm print:rounded-none print:border-0 print:p-4 print:shadow-none">
+            <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-500 print:hidden" />
+            <h2 className="mt-4 text-xl font-bold text-slate-900 print:mt-0">
+              Senha Emitida com Sucesso!
+            </h2>
             <p className="mt-1 text-sm text-slate-600">
               Aguarde ser chamado no painel da triagem de enfermagem.
             </p>
 
-            <div className="mx-auto my-6 max-w-xs rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6">
+            <div className="mx-auto my-6 max-w-xs rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 print:border-slate-900 print:bg-white">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Sua Senha
+                Manchester Flow — Sua Senha
               </span>
               <p className="mt-1 text-5xl font-black tracking-tight text-slate-900">
                 {createdTicket.ticketCode}
@@ -97,7 +99,7 @@ export default function TotemPage() {
               <p className="mt-1 text-xs text-slate-500">{createdTicket.chiefComplaint}</p>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-3">
+            <div className="flex flex-wrap justify-center gap-3 print:hidden">
               <button
                 type="button"
                 onClick={() => window.print()}

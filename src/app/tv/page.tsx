@@ -1,12 +1,64 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowLeft, Clock, Volume2 } from "lucide-react";
+import { Activity, ArrowLeft, Clock, Volume2, VolumeX } from "lucide-react";
 import { useQueueStream } from "@/hooks/useQueueStream";
 import { MANCHESTER_CONFIG } from "@/lib/manchester";
 
+function playCallChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const playTone = (freq: number, start: number, duration: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.2, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration);
+    };
+
+    playTone(587.33, now, 0.25); // D5
+    playTone(880, now + 0.22, 0.45); // A5
+  } catch {
+    // Ignore autoplay restrictions before user interaction
+  }
+}
+
+function announceCall(ticketCode: string, room: string) {
+  try {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const spokenCode = ticketCode.replace("-", " ");
+    const utterance = new SpeechSynthesisUtterance(
+      `Senha ${spokenCode}. Por favor, dirija-se ao ${room}.`
+    );
+    utterance.lang = "pt-BR";
+    utterance.rate = 0.95;
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Ignore speech synthesis errors
+  }
+}
+
 export default function TvPage() {
   const { snapshot, connected } = useQueueStream();
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const lastAnnouncedIdRef = useRef<string | null>(null);
+  const initializedRef = useRef(false);
 
   const currentCall = snapshot?.inConsultation[0] ?? null;
   const previousCalls = snapshot?.inConsultation.slice(1, 5) ?? [];
@@ -16,10 +68,32 @@ export default function TvPage() {
     ? MANCHESTER_CONFIG[currentCall.riskLevel]
     : null;
 
+  useEffect(() => {
+    if (!snapshot) return;
+
+    const callId = currentCall?.id ?? null;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      lastAnnouncedIdRef.current = callId;
+      return;
+    }
+
+    if (callId && callId !== lastAnnouncedIdRef.current) {
+      lastAnnouncedIdRef.current = callId;
+      if (soundEnabled && currentCall) {
+        playCallChime();
+        announceCall(
+          currentCall.ticketCode,
+          currentCall.room ?? "Consultório 01"
+        );
+      }
+    }
+  }, [snapshot, currentCall, soundEnabled]);
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-white">
       {/* Top Bar */}
-      <header className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
             <Activity className="h-6 w-6" />
@@ -30,7 +104,28 @@ export default function TvPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              if (next) playCallChime();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              soundEnabled
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                : "border-slate-800 bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white"
+            }`}
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
+            {soundEnabled ? "Som ativo" : "Som silenciado"}
+          </button>
+
           <div className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300">
             <span
               className={`h-2.5 w-2.5 rounded-full ${
@@ -68,7 +163,13 @@ export default function TvPage() {
             )}
           </div>
 
-          {currentCall ? (
+          {!snapshot ? (
+            <div className="my-10 space-y-5 animate-pulse">
+              <div className="h-20 w-64 rounded-2xl bg-slate-800" />
+              <div className="h-10 w-80 rounded-xl bg-slate-800" />
+              <div className="h-16 w-72 rounded-2xl bg-slate-800" />
+            </div>
+          ) : currentCall ? (
             <div className="my-10 space-y-6">
               <div>
                 <span className="text-sm font-semibold uppercase tracking-widest text-slate-400">
@@ -134,7 +235,13 @@ export default function TvPage() {
           </div>
 
           <div className="flex-1 space-y-3">
-            {nextInQueue.length === 0 ? (
+            {!snapshot ? (
+              <div className="space-y-3 animate-pulse">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="h-20 rounded-2xl bg-slate-800/70" />
+                ))}
+              </div>
+            ) : nextInQueue.length === 0 ? (
               <p className="text-sm text-slate-400">Nenhum paciente na fila médica.</p>
             ) : (
               nextInQueue.map((patient, idx) => {
