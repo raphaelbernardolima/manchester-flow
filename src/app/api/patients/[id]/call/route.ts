@@ -9,7 +9,26 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = await request.json().catch(() => ({}));
-    const room = String(body.room ?? "Consultório 01").trim() || "Consultório 01";
+    const room = String(body?.room ?? "Consultório 01").trim().slice(0, 60) || "Consultório 01";
+
+    const existing = await prisma.patientVisit.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Paciente não encontrado." },
+        { status: 404 }
+      );
+    }
+
+    if (existing.status !== "WAITING_DOCTOR") {
+      return NextResponse.json(
+        { error: "Apenas pacientes na fila médica podem ser chamados." },
+        { status: 409 }
+      );
+    }
 
     const updated = await prisma.patientVisit.update({
       where: { id },

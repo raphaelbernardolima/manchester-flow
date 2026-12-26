@@ -22,33 +22,37 @@ export interface QueueSnapshot {
 }
 
 export async function getQueueSnapshot(): Promise<QueueSnapshot> {
-  const visits = await prisma.patientVisit.findMany({
-    orderBy: { arrivedAt: "asc" },
-    take: 100,
-  });
+  const [activeVisits, completedVisits] = await Promise.all([
+    prisma.patientVisit.findMany({
+      where: {
+        status: {
+          in: ["WAITING_TRIAGE", "WAITING_DOCTOR", "IN_CONSULTATION"],
+        },
+      },
+      orderBy: { arrivedAt: "asc" },
+    }),
+    prisma.patientVisit.findMany({
+      where: { status: "COMPLETED" },
+      orderBy: { completedAt: "desc" },
+      take: 10,
+    }),
+  ]);
 
   const now = Date.now();
-  const enriched = visits.map((v) => evaluatePatientPriority(v, now));
+  const enrichedActive = activeVisits.map((v) => evaluatePatientPriority(v, now));
 
-  const waitingTriage = enriched.filter((v) => v.status === "WAITING_TRIAGE");
+  const waitingTriage = enrichedActive.filter((v) => v.status === "WAITING_TRIAGE");
   const waitingDoctor = sortSmartQueue(
-    enriched.filter((v) => v.status === "WAITING_DOCTOR")
+    enrichedActive.filter((v) => v.status === "WAITING_DOCTOR")
   );
-  const inConsultation = enriched
+  const inConsultation = enrichedActive
     .filter((v) => v.status === "IN_CONSULTATION")
     .sort((a, b) => {
       const aTime = a.calledAt ? new Date(a.calledAt).getTime() : 0;
       const bTime = b.calledAt ? new Date(b.calledAt).getTime() : 0;
       return bTime - aTime;
     });
-  const completed = enriched
-    .filter((v) => v.status === "COMPLETED")
-    .sort((a, b) => {
-      const aTime = a.completedAt ? new Date(a.completedAt).getTime() : 0;
-      const bTime = b.completedAt ? new Date(b.completedAt).getTime() : 0;
-      return bTime - aTime;
-    })
-    .slice(0, 10);
+  const completed = completedVisits.map((v) => evaluatePatientPriority(v, now));
 
   const alerts = waitingDoctor.filter(
     (v) => v.slaStatus === "WARNING" || v.slaStatus === "BREACHED"
@@ -72,13 +76,20 @@ export async function getQueueSnapshot(): Promise<QueueSnapshot> {
   };
 }
 
-export async function generateNextTicketCode(): Promise<string> {
-  const count = await prisma.patientVisit.count();
-  const nextNumber = 101 + count;
-  const candidate = `MF-${nextNumber}`;
-  const existing = await prisma.patientVisit.findUnique({
-    where: { ticketCode: candidate },
+export async function generateNextTicketCode(offset = 0): Promise<string> {
+  const visits = await prisma.patientVisit.findMany({
+    select: { ticketCode: true },
   });
-  if (!existing) return candidate;
-  return `MF-${nextNumber + Math.floor(Math.random() * 90 + 10)}`;
+
+  let maxNumber = 100;
+  for (const visit of visits) {
+    const match = /^MF-(\d+)$/.exec(visit.ticketCode);
+    if (!match) continue;
+    const num = Number.parseInt(match[1], 10);
+    if (Number.isFinite(num) && num > maxNumber) {
+      maxNumber = num;
+    }
+  }
+
+  return `MF-${maxNumber + 1 + offset}`;
 }
