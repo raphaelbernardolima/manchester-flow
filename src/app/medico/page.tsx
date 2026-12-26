@@ -24,15 +24,23 @@ export default function MedicoPage() {
   const { snapshot, connected } = useQueueStream();
   const [selectedRoom, setSelectedRoom] = useState(ROOMS[0]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function handleCallPatient(id: string) {
     setBusyId(id);
+    setActionError(null);
     try {
-      await fetch(`/api/patients/${id}/call`, {
+      const res = await fetch(`/api/patients/${id}/call`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ room: selectedRoom }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setActionError(data?.error ?? "Erro ao chamar paciente para atendimento.");
+      }
+    } catch {
+      setActionError("Erro de conexão ao chamar paciente. Tente novamente.");
     } finally {
       setBusyId(null);
     }
@@ -40,10 +48,17 @@ export default function MedicoPage() {
 
   async function handleComplete(id: string) {
     setBusyId(id);
+    setActionError(null);
     try {
-      await fetch(`/api/patients/${id}/complete`, {
+      const res = await fetch(`/api/patients/${id}/complete`, {
         method: "PATCH",
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setActionError(data?.error ?? "Erro ao finalizar atendimento.");
+      }
+    } catch {
+      setActionError("Erro de conexão ao finalizar atendimento. Tente novamente.");
     } finally {
       setBusyId(null);
     }
@@ -93,6 +108,12 @@ export default function MedicoPage() {
             )}
           </div>
         </div>
+
+        {actionError && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            {actionError}
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-12">
           {/* In Consultation */}
