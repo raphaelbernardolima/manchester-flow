@@ -32,6 +32,7 @@ export default function EnfermagemPage() {
   const [painScale, setPainScale] = useState("4");
   const [triageNotes, setTriageNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   function handleSelectPatient(patient: EnrichedPatient) {
     setSelected(patient);
@@ -42,12 +43,14 @@ export default function EnfermagemPage() {
     setOxygenSat("98");
     setPainScale("4");
     setTriageNotes("");
+    setFormError(null);
   }
 
   async function handleSaveTriage(e: React.FormEvent) {
     e.preventDefault();
     if (!selected) return;
     setSaving(true);
+    setFormError(null);
     try {
       const res = await fetch(`/api/patients/${selected.id}/triage`, {
         method: "PATCH",
@@ -62,9 +65,14 @@ export default function EnfermagemPage() {
           triageNotes,
         }),
       });
-      if (res.ok) {
-        setSelected(null);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFormError(data?.error ?? "Erro ao salvar triagem do paciente.");
+        return;
       }
+      setSelected(null);
+    } catch {
+      setFormError("Erro de conexão ao salvar a triagem. Tente novamente.");
     } finally {
       setSaving(false);
     }
@@ -195,6 +203,12 @@ export default function EnfermagemPage() {
                     <p className="text-xs text-slate-500">Queixa: {selected.chiefComplaint}</p>
                   </div>
                 </div>
+
+                {formError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                    {formError}
+                  </div>
+                )}
 
                 {/* Manchester Color Selector */}
                 <div className="space-y-2">
