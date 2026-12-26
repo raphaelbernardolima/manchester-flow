@@ -9,6 +9,25 @@ export async function PATCH(
   try {
     const { id } = await context.params;
 
+    const existing = await prisma.patientVisit.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Paciente não encontrado." },
+        { status: 404 }
+      );
+    }
+
+    if (existing.status !== "IN_CONSULTATION") {
+      return NextResponse.json(
+        { error: "Apenas pacientes em atendimento podem ser finalizados." },
+        { status: 409 }
+      );
+    }
+
     const updated = await prisma.patientVisit.update({
       where: { id },
       data: {
