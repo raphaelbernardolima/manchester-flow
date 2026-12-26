@@ -5,8 +5,11 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
 ![Neon](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=for-the-badge&logo=postgresql&logoColor=black)
+![Vercel](https://img.shields.io/badge/Vercel-Live_Demo-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
 Sistema full-stack de gestão de triagem e fila inteligente para pronto-socorro e clínicas, baseado no **Protocolo de Manchester** com **algoritmo de prioridade dinâmica** e atualização em **tempo real (SSE)**.
+
+🔗 **Demo ao vivo:** [https://manchester-flow-six.vercel.app](https://manchester-flow-six.vercel.app)
 
 ---
 
@@ -30,10 +33,10 @@ Em vez de uma fila FIFO simples, o motor de priorização (`src/lib/manchester.t
 | Módulo | Rota | Descrição |
 | --- | --- | --- |
 | **Visão Geral** | `/` | Hub central com indicadores em tempo real, alertas de SLA ativos e acesso rápido aos módulos. |
-| **Totem de Triagem** | `/totem` | Autoatendimento para emissão de senha, registro da queixa principal e impressão de comprovante. |
+| **Totem de Triagem** | `/totem` | Autoatendimento para emissão de senha, registro da queixa principal e impressão limpa de comprovante. |
 | **Painel da Enfermagem** | `/enfermagem` | Classificação de risco por cores, coleta de sinais vitais (FC, PA, Temp, SpO₂, Dor) e monitor de SLA. |
 | **Painel do Médico** | `/medico` | Fila ordenada dinamicamente, seleção de consultório, chamada de pacientes e finalização. |
-| **TV Sala de Espera** | `/tv` | Painel de chamada em alto contraste com atualização instantânea via **Server-Sent Events (SSE)**. |
+| **TV Sala de Espera** | `/tv` | Painel de chamada em alto contraste com alerta sonoro, anúncio por voz e atualização via **SSE**. |
 
 ---
 
@@ -85,7 +88,8 @@ prisma/
 src/
   lib/
     manchester.ts        # Algoritmo de prioridade dinâmica e cálculo de SLA
-    queue.ts             # Snapshot enriquecido da fila
+    queue.ts             # Snapshot enriquecido da fila e geração sequencial de senhas
+    demo-data.ts         # Dados de demonstração compartilhados entre seed e reset
     realtime.ts          # Event bus em memória para broadcast SSE
     prisma.ts            # Singleton do Prisma Client
   app/
@@ -103,4 +107,4 @@ src/
 
 ## 📄 Licença
 
-MIT
+Este projeto está sob a licença MIT — veja o arquivo [LICENSE](./LICENSE) para detalhes.
