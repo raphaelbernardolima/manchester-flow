@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RiskLevel {
+  RED
+  ORANGE
+  YELLOW
+  GREEN
+  BLUE
+}
+
+enum PatientStatus {
+  WAITING_TRIAGE
+  WAITING_DOCTOR
+  IN_CONSULTATION
+  COMPLETED
+}
+
+model PatientVisit {
+  id             String        @id @default(cuid())
+  ticketCode     String        @unique
+  patientName    String
+  document       String?
+  chiefComplaint String
+  status         PatientStatus @default(WAITING_TRIAGE)
+  riskLevel      RiskLevel?
+  room           String?
+
+  // Sinais vitais coletados pela enfermagem
+  heartRate      Int?
+  bloodPressure  String?
+  temperature    Float?
+  oxygenSat      Int?
+  painScale      Int?
+  triageNotes    String?
+
+  // Timestamps do fluxo
+  arrivedAt      DateTime      @default(now())
+  triagedAt      DateTime?
+  calledAt       DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, riskLevel])
+}
