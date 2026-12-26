@@ -21,7 +21,25 @@ export function useQueueStream() {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    const controller = new AbortController();
+
+    async function loadInitial() {
+      try {
+        const res = await fetch("/api/patients", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Falha ao buscar fila");
+        const data: QueueSnapshot = await res.json();
+        setSnapshot(data);
+        setError(null);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Erro de conexão");
+      }
+    }
+
+    void loadInitial();
 
     const eventSource = new EventSource("/api/stream");
 
@@ -45,9 +63,10 @@ export function useQueueStream() {
     };
 
     return () => {
+      controller.abort();
       eventSource.close();
     };
-  }, [refresh]);
+  }, []);
 
   return { snapshot, connected, error, refresh };
 }
